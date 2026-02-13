@@ -1,0 +1,7 @@
+{
+  "name": "Checklist - Gestão de Obras",
+  "description": "Sistema avançado de acompanhamento de obras e gestão de pendências para edifícios de alto padrão.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
