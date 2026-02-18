@@ -20,7 +20,6 @@ const SnagList: React.FC<SnagListProps> = ({ user, issues, onAddIssue, onUpdateS
   const [showFilterMenu, setShowFilterMenu] = useState(false);
   const filterMenuRef = useRef<HTMLDivElement>(null);
 
-  // Fechar menu de filtro ao clicar fora
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (filterMenuRef.current && !filterMenuRef.current.contains(event.target as Node)) {
@@ -31,18 +30,15 @@ const SnagList: React.FC<SnagListProps> = ({ user, issues, onAddIssue, onUpdateS
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Se estivermos na aba de aprovações (filterStatus é passado como RESOLVED pelo App.tsx)
   const isApprovalView = filterStatus === IssueStatus.RESOLVED;
 
   const filteredIssues = issues.filter(issue => {
-    // Filtro de Busca (Título ou Unidade)
     const matchesSearch = 
       issue.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
       issue.location.unit.toLowerCase().includes(searchTerm.toLowerCase());
     
     if (!matchesSearch) return false;
 
-    // Se for visão de aprovação, a lógica de tab interna (Pendente vs Histórico) prevalece
     if (isApprovalView) {
       if (internalTab === 'pending') {
         return issue.status === IssueStatus.RESOLVED;
@@ -51,7 +47,6 @@ const SnagList: React.FC<SnagListProps> = ({ user, issues, onAddIssue, onUpdateS
       }
     }
 
-    // Se for visão geral (Snag List), usa o filtro de status selecionado pelo usuário
     if (activeStatusFilter !== 'ALL') {
       return issue.status === activeStatusFilter;
     }
@@ -60,9 +55,7 @@ const SnagList: React.FC<SnagListProps> = ({ user, issues, onAddIssue, onUpdateS
   });
 
   const handleExport = () => {
-    setTimeout(() => {
-      window.print();
-    }, 100);
+    window.print();
   };
 
   const statusOptions = [
@@ -72,55 +65,97 @@ const SnagList: React.FC<SnagListProps> = ({ user, issues, onAddIssue, onUpdateS
     { label: 'Aprovadas', value: IssueStatus.APPROVED, color: 'text-green-500' },
   ];
 
+  // Gerar linhas vazias para completar 15 linhas como no PDF original
+  const emptyRowsNeeded = Math.max(0, 15 - filteredIssues.length);
+
   return (
     <div className="space-y-4 pb-12">
       <style>{`
         @media screen {
-          .print-only { display: none; }
+          .print-only { display: none !important; }
         }
         @media print {
-          body * { visibility: hidden; }
-          .print-only, .print-only * { visibility: visible; }
+          body * { visibility: hidden !important; }
+          .print-only, .print-only * { visibility: visible !important; }
           .print-only { 
             display: block !important;
-            position: absolute; 
-            left: 0; 
-            top: 0; 
-            width: 100%;
-            padding: 0;
-            margin: 0;
+            position: absolute !important; 
+            left: 0 !important; 
+            top: 0 !important; 
+            width: 100% !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            background: white !important;
           }
           .no-print { display: none !important; }
-          .print-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-          .print-table th { background-color: black !important; -webkit-print-color-adjust: exact; color: white !important; padding: 6px 4px; text-align: center; font-size: 8pt; font-weight: bold; border: 1px solid black; }
-          .print-table td { border: 1px solid black; padding: 6px 4px; font-size: 8pt; vertical-align: middle; color: black !important; }
-          .print-table tr:nth-child(even) td { background-color: #f2f2f2 !important; -webkit-print-color-adjust: exact; }
-          .print-header-info { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 15px; border-bottom: 2px solid black; padding-bottom: 5px; }
-          @page { size: landscape; margin: 1cm; }
+          
+          .print-table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-top: 10px;
+            table-layout: fixed;
+          }
+          .print-table th { 
+            background-color: black !important; 
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            color: white !important; 
+            padding: 8px 4px; 
+            text-align: center; 
+            font-size: 7pt;
+            font-weight: bold;
+            border: 1px solid black;
+            text-transform: uppercase;
+          }
+          .print-table td { 
+            border: 1px solid black; 
+            padding: 6px 4px; 
+            font-size: 8pt;
+            vertical-align: middle;
+            color: black !important;
+            height: 25px;
+            word-wrap: break-word;
+          }
+          .print-table tr:nth-child(even) td {
+            background-color: #f2f2f2 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          .print-header-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 10px;
+            border-bottom: 2px solid black;
+            padding-bottom: 5px;
+          }
+          @page {
+            size: landscape;
+            margin: 1cm;
+          }
         }
       `}</style>
 
-      {/* Tabela de Impressão */}
+      {/* Estrutura de Impressão baseada no PDF */}
       <div className="print-only">
         <div className="print-header-info">
           <div>
-            <h1 style={{fontSize: '16pt', fontWeight: '900', margin: 0}}>CHECKLIST - RELATÓRIO TÉCNICO</h1>
-            <p style={{fontSize: '10pt', margin: 0}}>Obra: House Garden</p>
+            <h1 style={{fontSize: '14pt', fontWeight: '900', margin: 0, color: 'black'}}>RELATÓRIO DE PENDÊNCIAS - HOUSE GARDEN</h1>
+            <p style={{fontSize: '9pt', margin: 0, color: 'black'}}>Emissão: {new Date().toLocaleDateString('pt-BR')}</p>
           </div>
           <div style={{textAlign: 'right'}}>
-            <p style={{fontSize: '9pt', margin: 0}}>Data de Emissão: {new Date().toLocaleDateString()}</p>
-            <p style={{fontSize: '9pt', margin: 0}}>Responsável: {user.name}</p>
+            <p style={{fontSize: '8pt', margin: 0, color: 'black'}}>Responsável Técnico: {user.name}</p>
           </div>
         </div>
         <table className="print-table">
           <thead>
             <tr>
-              <th style={{width: '5%'}}>ITEM</th>
-              <th style={{width: '8%'}}>APTO</th>
-              <th style={{width: '12%'}}>AMBIENTE</th>
-              <th style={{width: '40%'}}>DESCRIÇÃO</th>
-              <th style={{width: '15%'}}>QUEM VAI RESOLVER</th>
-              <th style={{width: '20%'}}>OBS.</th>
+              <th style={{width: '40px'}}>ITEM</th>
+              <th style={{width: '60px'}}>APTO</th>
+              <th style={{width: '100px'}}>AMBIENTE</th>
+              <th>DESCRIÇÃO</th>
+              <th style={{width: '130px'}}>QUEM VAI RESOLVER</th>
+              <th style={{width: '150px'}}>OBS.</th>
             </tr>
           </thead>
           <tbody>
@@ -131,6 +166,16 @@ const SnagList: React.FC<SnagListProps> = ({ user, issues, onAddIssue, onUpdateS
                 <td style={{textAlign: 'center'}}>{issue.location.room}</td>
                 <td style={{textAlign: 'left'}}>{issue.title} - {issue.description}</td>
                 <td style={{textAlign: 'center'}}>{issue.assignedTo || '-'}</td>
+                <td></td>
+              </tr>
+            ))}
+            {Array.from({ length: emptyRowsNeeded }).map((_, i) => (
+              <tr key={`empty-${i}`}>
+                <td style={{textAlign: 'center'}}>{filteredIssues.length + i + 1}</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
                 <td></td>
               </tr>
             ))}
@@ -145,7 +190,7 @@ const SnagList: React.FC<SnagListProps> = ({ user, issues, onAddIssue, onUpdateS
         <p className="text-xs text-slate-500 dark:text-slate-400">
           {isApprovalView 
             ? (internalTab === 'pending' ? 'Aguardando sua validação' : 'Registro de itens aprovados')
-            : `${filteredIssues.length} pendências filtradas`
+            : `${filteredIssues.length} pendências encontradas`
           }
         </p>
       </div>
@@ -175,7 +220,6 @@ const SnagList: React.FC<SnagListProps> = ({ user, issues, onAddIssue, onUpdateS
         </div>
       )}
 
-      {/* Busca e Filtro */}
       <div className="flex gap-2 no-print items-center">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
@@ -183,20 +227,16 @@ const SnagList: React.FC<SnagListProps> = ({ user, issues, onAddIssue, onUpdateS
             type="text" 
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Buscar apto ou título..." 
+            placeholder="Buscar por apto ou título..." 
             className="w-full pl-9 pr-10 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm focus:outline-none focus:border-blue-500 shadow-sm dark:text-white transition-colors"
           />
           {searchTerm && (
-            <button 
-              onClick={() => setSearchTerm('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-            >
+            <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
               <X size={14} />
             </button>
           )}
         </div>
         
-        {/* Menu de Filtro */}
         {!isApprovalView && (
           <div className="relative" ref={filterMenuRef}>
             <button 
@@ -208,11 +248,10 @@ const SnagList: React.FC<SnagListProps> = ({ user, issues, onAddIssue, onUpdateS
               }`}
             >
               <Filter size={18} />
-              {activeStatusFilter !== 'ALL' && <span className="text-[10px] font-bold uppercase">Filtrado</span>}
             </button>
             
             {showFilterMenu && (
-              <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+              <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 overflow-hidden">
                 <div className="p-2 space-y-1">
                   {statusOptions.map((opt) => (
                     <button
@@ -221,13 +260,13 @@ const SnagList: React.FC<SnagListProps> = ({ user, issues, onAddIssue, onUpdateS
                         setActiveStatusFilter(opt.value as any);
                         setShowFilterMenu(false);
                       }}
-                      className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between transition-colors ${
+                      className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between ${
                         activeStatusFilter === opt.value 
                         ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600' 
                         : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >
-                      <span className={opt.color || ''}>{opt.label}</span>
+                      <span className={opt.color}>{opt.label}</span>
                       {activeStatusFilter === opt.value && <Check size={14} />}
                     </button>
                   ))}
@@ -239,37 +278,19 @@ const SnagList: React.FC<SnagListProps> = ({ user, issues, onAddIssue, onUpdateS
 
         <button 
           onClick={handleExport}
-          className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-200 dark:shadow-blue-900/20 active:scale-95 hover:bg-blue-700 transition-all"
+          className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-200 dark:shadow-blue-900/20 active:scale-95 transition-all"
         >
           <Printer size={16} />
           <span className="hidden sm:inline">Exportar</span>
         </button>
       </div>
 
-      {/* Filtro Ativo (Chip) */}
-      {!isApprovalView && activeStatusFilter !== 'ALL' && (
-        <div className="flex px-1 no-print">
-          <div className="flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 px-3 py-1 rounded-full border border-blue-100 dark:border-blue-800">
-             <span className="text-[10px] font-bold text-blue-700 dark:text-blue-300 uppercase">
-               Status: {statusOptions.find(o => o.value === activeStatusFilter)?.label}
-             </span>
-             <button onClick={() => setActiveStatusFilter('ALL')} className="text-blue-600 dark:text-blue-400">
-                <X size={12} />
-             </button>
-          </div>
-        </div>
-      )}
-
-      {/* Listagem */}
       {filteredIssues.length === 0 ? (
         <div className="py-20 flex flex-col items-center justify-center text-center opacity-50 space-y-3 no-print">
           <div className="w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center">
              <Inbox size={32} className="text-slate-400" />
           </div>
-          <div>
-            <p className="text-sm font-bold text-slate-600 dark:text-slate-300">Nenhum item encontrado</p>
-            <p className="text-xs text-slate-500 uppercase font-bold tracking-tighter">Tente ajustar seus filtros!</p>
-          </div>
+          <p className="text-sm font-bold text-slate-600 dark:text-slate-300">Nenhum item encontrado</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 no-print">
@@ -342,15 +363,9 @@ const SnagList: React.FC<SnagListProps> = ({ user, issues, onAddIssue, onUpdateS
                     </button>
                   )}
 
-                  {issue.status === IssueStatus.RESOLVED && user.level !== UserLevel.ENGENHARIA && (
-                    <div className="w-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors">
-                      <Clock size={16} /> Aguardando Eng.
-                    </div>
-                  )}
-
                   {issue.status === IssueStatus.APPROVED && (
-                    <div className="w-full bg-green-50 dark:bg-green-900/10 text-green-600 dark:text-green-400 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border border-green-100 dark:border-green-900/30 transition-colors">
-                      <CheckCircle2 size={16} /> Aprovado em {issue.approvedAt || issue.createdAt}
+                    <div className="w-full bg-green-50 dark:bg-green-900/10 text-green-600 dark:text-green-400 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border border-green-100 dark:border-green-900/30">
+                      <CheckCircle2 size={16} /> Aprovado
                     </div>
                   )}
                 </div>
